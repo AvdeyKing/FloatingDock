@@ -88,9 +88,6 @@ class AppPickerActivity : Activity() {
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 allApps = loaded
-                val available = loaded.mapTo(HashSet()) { it.pkg }
-                selected.removeAll { it !in available }
-                prefs.setApps(selected)
                 loading = false
                 progress.visibility = View.GONE
                 refresh()

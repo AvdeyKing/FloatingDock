@@ -7,8 +7,11 @@ narrow, scrollable dock slides in from the screen edge with your favourite apps.
 No labels, no clutter — just icons, exactly like the dock in the screenshot that
 inspired it.
 
-<!-- Screenshots will be added by the maintainer. -->
-<!-- ![Dock](docs/dock.png) -->
+<p align="center">
+  <img src="docs/dock.jpg" width="260" alt="The dock over the home screen" />
+  <img src="docs/settings.jpg" width="260" alt="Settings" />
+  <img src="docs/picker.jpg" width="260" alt="App picker" />
+</p>
 
 ## Features
 

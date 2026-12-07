@@ -168,6 +168,7 @@ class DockService : Service(), BubbleView.Listener {
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT
         ).apply {
@@ -377,6 +378,7 @@ class DockService : Service(), BubbleView.Listener {
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT
         ).apply {
@@ -415,6 +417,7 @@ class DockService : Service(), BubbleView.Listener {
         scrim = scrimView
         dock = panelView
         dockOpen = true
+        bubble?.alpha = 0f
 
         panelView.post {
             if (dock !== panelView) return@post
@@ -495,6 +498,7 @@ class DockService : Service(), BubbleView.Listener {
         dock = null
         scrim = null
         dockOpen = false
+        bubble?.alpha = 1f
         if (panel == null) return
 
         if (!animate) {
