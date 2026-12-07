@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Floating Dock</string>
+    <string name="app_tagline">Your apps, one tap away.</string>
+    <string name="status_title">Floating dock</string>
+
+    <string name="status_on">On · tap the ball to open the dock</string>
+    <string name="status_off">Off · flip the switch to start</string>
+
+    <string name="permissions">Permissions</string>
+    <string name="perm_overlay_title">Display over other apps</string>
+    <string name="perm_overlay_desc">Required to show the ball above apps</string>
+    <string name="perm_battery_title">Battery optimization</string>
+    <string name="perm_battery_desc">Unrestricted keeps the dock alive</string>
+    <string name="perm_notif_title">Notifications</string>
+    <string name="perm_notif_desc">A quiet, ongoing notification is required</string>
+    <string name="allow">Allow</string>
+    <string name="allowed">Allowed</string>
+    <string name="unrestricted">Unrestricted</string>
+
+    <string name="dock_apps">Dock apps</string>
+    <string name="edit">Edit</string>
+    <string name="no_apps_yet">No apps yet — add your favourites.</string>
+    <plurals name="apps_count">
+        <item quantity="one">%d app</item>
+        <item quantity="other">%d apps</item>
+    </plurals>
+    <string name="more_apps">+%d</string>
+
+    <string name="appearance">Appearance</string>
+    <string name="dock_side">Dock side</string>
+    <string name="side_auto">Auto</string>
+    <string name="side_left">Left</string>
+    <string name="side_right">Right</string>
+    <string name="bubble_size">Bubble size</string>
+    <string name="bubble_opacity">Bubble opacity</string>
+    <string name="dock_opacity">Dock opacity</string>
+    <string name="snap_to_edge">Snap bubble to edge</string>
+    <string name="start_on_boot">Start on boot</string>
+    <string name="dp_value">%d dp</string>
+    <string name="pct_value">%d%%</string>
+
+    <string name="hyperos_title">Keep it alive on HyperOS</string>
+    <string name="hyperos_body">MIUI and HyperOS aggressively free memory. If the ball disappears:\n\n• Security → Permissions → Autostart: allow Floating Dock\n• Battery saver: No restrictions\n• Allow display over other apps\n• Lock the app in Recents, if needed</string>
+    <string name="open_app_info">Open app info</string>
+
+    <string name="footer">v1.0 · offline · no ads · no tracking</string>
+
+    <string name="picker_title">Dock apps</string>
+    <string name="picker_subtitle">Pick apps, then order them your way</string>
+    <string name="done">Done</string>
+    <string name="search_hint">Search apps</string>
+    <string name="tab_all">All apps</string>
+    <string name="tab_selected">Selected · %d</string>
+    <string name="picker_empty_all">No apps found</string>
+    <string name="picker_empty_selected">Nothing selected yet.\nAdd apps from the All apps tab.</string>
+    <string name="add_app">Add %1$s</string>
+    <string name="remove">Remove</string>
+    <string name="remove_app">Remove %1$s</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="open_app">Open %1$s</string>
+
+    <string name="notif_channel">Floating dock</string>
+    <string name="notif_channel_desc">Keeps the floating ball available</string>
+    <string name="notif_title">Floating Dock is running</string>
+    <string name="notif_text">Tap the ball to open your dock</string>
+    <string name="stop">Stop</string>
+
+    <string name="toast_need_overlay">Allow “Display over other apps” first</string>
+    <string name="toast_add_apps">Add a few apps to your dock first</string>
+    <string name="toast_app_missing">This app is no longer available</string>
+    <string name="toast_cant_open">Couldn’t open the app</string>
+    <string name="back">Back</string>
+</resources>
