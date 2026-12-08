@@ -3,9 +3,9 @@
 A tiny floating app launcher for Android: **MIUI QuickBall × Sidebar**.
 
 A small glass ball floats above every app. Drag it anywhere, tap it, and a
-narrow, scrollable dock slides in from the screen edge with your favourite apps.
-No labels, no clutter — just icons, exactly like the dock in the screenshot that
-inspired it.
+narrow dock slides in from the screen edge with your favourite apps. The dock is
+curved into a thumb-friendly arc and scrolls like an endless carousel. No
+labels, no clutter — just icons.
 
 <p align="center">
   <img src="docs/dock.jpg" width="260" alt="The dock over the home screen" />
@@ -16,15 +16,18 @@ inspired it.
 ## Features
 
 - **QuickBall-style bubble** — draggable, snaps to the nearest edge, remembers its position.
-- **Sidebar-style dock** — one vertical, scrollable column of large rounded app icons.
+- **Arc dock** — icons follow a gentle curve that hugs your thumb; you can make
+  it straight, change how tall it is and where it sits.
+- **Endless carousel** — flick up or down and the list wraps around forever,
+  with a fling and a snap.
 - **Works above everything** — home screen, games, browsers, any app.
 - **Left or right hand** — dock side can follow the ball or be pinned left/right.
 - **Configurable** — pick and reorder apps, bubble size, bubble/dock opacity,
-  edge snapping, start on boot.
+  arc curve, dock length and position, edge snapping, start on boot.
 - **Tiny and quiet** — no ads, no analytics, **no internet permission**, no
   background polling, no wake locks.
 - **Native Kotlin, zero dependencies** — Android framework only (no AndroidX,
-  no Compose). The R8-minified release APK is about **90 KB**.
+  no Compose). The R8-minified release APK is under **100 KB**.
 
 ## Requirements
 
@@ -33,7 +36,7 @@ inspired it.
 
 ## Install
 
-1. Download `FloatingDock-1.0.0.apk` from the [Releases](../../releases) page.
+1. Download `FloatingDock-1.1.0.apk` from the [Releases](../../releases) page.
 2. Open the APK and allow installing from unknown sources.
 3. Open **Floating Dock**, grant the requested permissions, add a few apps and
    flip the switch.
@@ -59,6 +62,8 @@ disappears, do this once:
 - **Tap** the ball: open/close the dock.
 - **Drag** the ball: move it; it snaps to the closest left/right edge (optional).
 - **Long-press** the ball: open this settings screen.
+- **Flick the dock up or down**: scroll the carousel; it snaps to an icon.
+- **Tap an icon**: launch the app.
 - **Tap outside the dock**: close it.
 - Open **Dock apps → Edit** to select apps and reorder them with the arrows.
 
@@ -88,7 +93,8 @@ The APK lands in `app/build/outputs/apk/release/app-release.apk`.
 
 ```
 app/src/main/java/com/avdeyking/floatingdock/
-  DockService.kt       foreground service, overlay windows, dock UI
+  DockService.kt       foreground service, overlay windows, dock lifecycle
+  ArcDockView.kt       curved icon carousel, scrolling, fling and snap
   BubbleView.kt        the custom-drawn floating ball
   MainActivity.kt      permissions, appearance and behaviour settings
   AppPickerActivity.kt app selection + ordering

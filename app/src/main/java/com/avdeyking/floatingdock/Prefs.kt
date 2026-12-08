@@ -21,20 +21,39 @@ class Prefs(context: Context) {
         get() = sp.getString(KEY_SIDE, SIDE_AUTO) ?: SIDE_AUTO
         set(value) = sp.edit().putString(KEY_SIDE, value).apply()
 
-    /** Bubble diameter in dp, 44..72. */
+    /** Bubble diameter in dp, 20..72. */
     var bubbleSizeDp: Int
         get() = sp.getInt(KEY_BUBBLE_SIZE, 52).coerceIn(MIN_BUBBLE, MAX_BUBBLE)
         set(value) = sp.edit().putInt(KEY_BUBBLE_SIZE, value.coerceIn(MIN_BUBBLE, MAX_BUBBLE)).apply()
 
-    /** 50..100 (%). */
+    /** 10..100 (%). */
     var bubbleOpacity: Int
-        get() = sp.getInt(KEY_BUBBLE_OPACITY, 94).coerceIn(50, 100)
-        set(value) = sp.edit().putInt(KEY_BUBBLE_OPACITY, value.coerceIn(50, 100)).apply()
+        get() = sp.getInt(KEY_BUBBLE_OPACITY, 94).coerceIn(MIN_OPACITY, 100)
+        set(value) = sp.edit().putInt(KEY_BUBBLE_OPACITY, value.coerceIn(MIN_OPACITY, 100)).apply()
 
-    /** 60..100 (%). */
+    /** 10..100 (%). */
     var dockOpacity: Int
-        get() = sp.getInt(KEY_DOCK_OPACITY, 90).coerceIn(60, 100)
-        set(value) = sp.edit().putInt(KEY_DOCK_OPACITY, value.coerceIn(60, 100)).apply()
+        get() = sp.getInt(KEY_DOCK_OPACITY, 90).coerceIn(MIN_OPACITY, 100)
+        set(value) = sp.edit().putInt(KEY_DOCK_OPACITY, value.coerceIn(MIN_OPACITY, 100)).apply()
+
+    /** Arc bulge of the dock, 0 (straight) .. 100 (strong curve). */
+    var dockCurve: Int
+        get() = sp.getInt(KEY_DOCK_CURVE, 60).coerceIn(0, 100)
+        set(value) = sp.edit().putInt(KEY_DOCK_CURVE, value.coerceIn(0, 100)).apply()
+
+    /** Dock arc length as a percentage of the usable screen height, 30..70. */
+    var dockLength: Int
+        get() = sp.getInt(KEY_DOCK_LENGTH, 54).coerceIn(MIN_DOCK_LENGTH, MAX_DOCK_LENGTH)
+        set(value) = sp.edit()
+            .putInt(KEY_DOCK_LENGTH, value.coerceIn(MIN_DOCK_LENGTH, MAX_DOCK_LENGTH))
+            .apply()
+
+    /** Vertical centre of the dock as a percentage of the usable height, 20..85. */
+    var dockVertical: Int
+        get() = sp.getInt(KEY_DOCK_VERTICAL, 64).coerceIn(MIN_DOCK_VERTICAL, MAX_DOCK_VERTICAL)
+        set(value) = sp.edit()
+            .putInt(KEY_DOCK_VERTICAL, value.coerceIn(MIN_DOCK_VERTICAL, MAX_DOCK_VERTICAL))
+            .apply()
 
     var snapToEdge: Boolean
         get() = sp.getBoolean(KEY_SNAP, true)
@@ -103,6 +122,9 @@ class Prefs(context: Context) {
         const val KEY_BUBBLE_SIZE = "bubble_size"
         const val KEY_BUBBLE_OPACITY = "bubble_opacity"
         const val KEY_DOCK_OPACITY = "dock_opacity"
+        const val KEY_DOCK_CURVE = "dock_curve"
+        const val KEY_DOCK_LENGTH = "dock_length"
+        const val KEY_DOCK_VERTICAL = "dock_vertical"
         const val KEY_SNAP = "snap_to_edge"
         const val KEY_BOOT = "start_on_boot"
         const val KEY_BUBBLE_X = "bubble_x"
@@ -112,7 +134,13 @@ class Prefs(context: Context) {
         const val SIDE_LEFT = "left"
         const val SIDE_RIGHT = "right"
 
-        const val MIN_BUBBLE = 44
+        const val MIN_BUBBLE = 20
         const val MAX_BUBBLE = 72
+        const val MIN_OPACITY = 10
+
+        const val MIN_DOCK_LENGTH = 30
+        const val MAX_DOCK_LENGTH = 70
+        const val MIN_DOCK_VERTICAL = 20
+        const val MAX_DOCK_VERTICAL = 85
     }
 }

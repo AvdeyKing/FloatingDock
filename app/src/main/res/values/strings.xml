@@ -35,6 +35,10 @@
     <string name="bubble_size">Bubble size</string>
     <string name="bubble_opacity">Bubble opacity</string>
     <string name="dock_opacity">Dock opacity</string>
+    <string name="dock_curve">Arc curve</string>
+    <string name="dock_length">Dock length</string>
+    <string name="dock_vertical">Dock position</string>
+    <string name="dock_straight">Straight</string>
     <string name="snap_to_edge">Snap bubble to edge</string>
     <string name="start_on_boot">Start on boot</string>
     <string name="dp_value">%d dp</string>
@@ -44,7 +48,7 @@
     <string name="hyperos_body">MIUI and HyperOS aggressively free memory. If the ball disappears:\n\n• Security → Permissions → Autostart: allow Floating Dock\n• Battery saver: No restrictions\n• Allow display over other apps\n• Lock the app in Recents, if needed</string>
     <string name="open_app_info">Open app info</string>
 
-    <string name="footer">v1.0 · offline · no ads · no tracking</string>
+    <string name="footer">v1.1 · offline · no ads · no tracking</string>
 
     <string name="picker_title">Dock apps</string>
     <string name="picker_subtitle">Pick apps, then order them your way</string>

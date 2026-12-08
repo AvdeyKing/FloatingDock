@@ -3,7 +3,6 @@ package com.avdeyking.floatingdock
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
-import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -14,33 +13,24 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.ServiceInfo
 import android.content.res.Configuration
-import android.graphics.Color
 import android.graphics.PixelFormat
-import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.IBinder
 import android.provider.Settings
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
-import android.view.MotionEvent
 import android.view.View
-import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
-import android.widget.FrameLayout
-import android.widget.ImageView
-import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.Toast
-import kotlin.math.min
 
 /**
  * Hosts the floating ball and the dock window. One foreground service, two
  * lightweight overlay windows, zero polling and no wake locks.
  */
-class DockService : Service(), BubbleView.Listener {
+class DockService : Service(), BubbleView.Listener, ArcDockView.Listener {
 
     private lateinit var wm: WindowManager
     private lateinit var prefs: Prefs
@@ -205,6 +195,16 @@ class DockService : Service(), BubbleView.Listener {
             (centreX - newSize / 2f).toInt(),
             (centreY - newSize / 2f).toInt()
         )
+        if (prefs.snapToEdge) {
+            val params = bubbleParams ?: return
+            params.x = if (params.x + params.width / 2f < screenW / 2f) {
+                insetLeft
+            } else {
+                maxBubbleX(params.width)
+            }
+            updateBubbleLayout()
+            saveBubblePosition()
+        }
     }
 
     private fun removeBubble() {
@@ -329,52 +329,42 @@ class DockService : Service(), BubbleView.Listener {
         }
         dockOnLeft = sideLeft
 
-        val margin = dp(10f)
-        val panelWidth = dp(72f)
-        val iconSize = dp(48f)
-        val gap = dp(8f)
-        val padding = dp(12f)
-        val contentHeight = padding * 2 + entries.size * iconSize +
-            (entries.size - 1).coerceAtLeast(0) * gap
-        val maxHeight = min(
-            (screenH * 0.62f).toInt(),
-            screenH - insetTop - insetBottom - dp(24f)
-        )
-        val panelHeight = contentHeight.coerceIn(dp(64f), maxHeight.coerceAtLeast(dp(64f)))
+        val margin = dp(4f)
+        val strip = dp(64f)
+        val viewPad = dp(6f)
+        val curvePct = prefs.dockCurve / 100f
+        val sagitta = dp(44f) * curvePct
+        val width = (sagitta + strip + viewPad * 2).toInt()
 
-        val panel = buildDock(entries, iconSize, gap)
-        val panelView = FrameLayout(this).apply {
-            setPadding(padding, padding, padding, padding)
-            background = dockBackground()
-            alpha = 0f
-            translationX = if (sideLeft) -dp(26f).toFloat() else dp(26f).toFloat()
-        }
-        val scroll = ScrollView(this).apply {
-            isFillViewport = true
-            isVerticalScrollBarEnabled = false
-            overScrollMode = View.OVER_SCROLL_NEVER
-        }
-        scroll.addView(panel, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        panelView.addView(
-            scroll,
-            FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
-            )
-        )
+        val usableH = (screenH - insetTop - insetBottom).coerceAtLeast(dp(200f))
+        val chord = (usableH * prefs.dockLength / 100f).toInt()
+        val height = (chord + strip + viewPad * 2)
+            .coerceAtMost((usableH - dp(8f)).coerceAtLeast(dp(180f)))
 
         val x = if (sideLeft) {
             insetLeft + margin
         } else {
-            (screenW - insetRight - panelWidth - margin).coerceAtLeast(insetLeft)
+            (screenW - insetRight - width - margin).coerceAtLeast(insetLeft)
         }
-        val minY = insetTop + dp(8f)
-        val y = ((screenH - panelHeight) / 2)
-            .coerceIn(minY, (screenH - insetBottom - panelHeight - dp(8f)).coerceAtLeast(minY))
+        val centerY = insetTop + usableH * prefs.dockVertical / 100f
+        val y = (centerY - height / 2f).toInt().coerceIn(
+            insetTop,
+            (screenH - insetBottom - height).coerceAtLeast(insetTop)
+        )
+
+        val panelView = ArcDockView(this).apply {
+            listener = this@DockService
+            this.entries = entries.toList()
+            this.sideLeft = sideLeft
+            this.curve = curvePct
+            dockOpacity = prefs.dockOpacity
+            alpha = 0f
+            translationX = if (sideLeft) -dp(22f).toFloat() else dp(22f).toFloat()
+        }
 
         val params = WindowManager.LayoutParams(
-            panelWidth,
-            panelHeight,
+            width,
+            height,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
@@ -434,62 +424,12 @@ class DockService : Service(), BubbleView.Listener {
         }
     }
 
-    private fun buildDock(entries: List<AppEntry>, iconSize: Int, gap: Int): LinearLayout {
-        val column = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-        entries.forEachIndexed { index, entry ->
-            val icon = ImageView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(iconSize, iconSize).apply {
-                    bottomMargin = if (index == entries.lastIndex) 0 else gap
-                }
-                setBackgroundResource(R.drawable.bg_dock_icon)
-                roundIcon(15f)
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                contentDescription = getString(R.string.open_app, entry.label)
-                isClickable = true
-                isFocusable = true
-                setOnClickListener { openApp(entry) }
-                setOnTouchListener(pressScale)
-                tag = entry.pkg
-            }
-            icon.setImageBitmap(IconLoader.cached(entry.pkg))
-            IconLoader.load(this, entry.pkg) { bitmap ->
-                if (bitmap != null && icon.tag == entry.pkg) {
-                    icon.setImageBitmap(bitmap)
-                }
-            }
-            column.addView(icon)
-        }
-        return column
+    override fun onAppClicked(entry: AppEntry) {
+        openApp(entry)
     }
 
-    @SuppressLint("ClickableViewAccessibility")
-    private val pressScale = View.OnTouchListener { view, event ->
-        when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN ->
-                view.animate().scaleX(0.92f).scaleY(0.92f).setDuration(90).start()
-
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
-                view.animate().scaleX(1f).scaleY(1f).setDuration(120).start()
-        }
-        false
-    }
-
-    private fun dockBackground(): GradientDrawable {
-        val alpha = (prefs.dockOpacity / 100f * 255f).toInt().coerceIn(0, 255)
-        val top = Color.argb(alpha, 27, 28, 33)
-        val bottom = Color.argb((alpha * 0.92f).toInt(), 20, 21, 26)
-        return GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(top, bottom)
-        ).apply {
-            cornerRadius = dp(26f).toFloat()
-            setStroke(
-                dp(1f),
-                Color.argb((42 * alpha / 255f).toInt().coerceAtLeast(0), 255, 255, 255)
-            )
-        }
+    override fun onDismiss() {
+        closeDock()
     }
 
     private fun closeDock(animate: Boolean = true) {
@@ -555,7 +495,9 @@ class DockService : Service(), BubbleView.Listener {
         when (key) {
             Prefs.KEY_APPS -> if (dockOpen) closeDock(false)
             Prefs.KEY_BUBBLE_SIZE, Prefs.KEY_BUBBLE_OPACITY -> recreateBubble()
-            Prefs.KEY_SIDE, Prefs.KEY_DOCK_OPACITY -> if (dockOpen) closeDock(false)
+            Prefs.KEY_SIDE, Prefs.KEY_DOCK_OPACITY,
+            Prefs.KEY_DOCK_CURVE, Prefs.KEY_DOCK_LENGTH, Prefs.KEY_DOCK_VERTICAL ->
+                if (dockOpen) closeDock(false)
         }
     }
 

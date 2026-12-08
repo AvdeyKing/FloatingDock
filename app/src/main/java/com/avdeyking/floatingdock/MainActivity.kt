@@ -39,9 +39,15 @@ class MainActivity : Activity() {
     private lateinit var seekBubbleSize: SeekBar
     private lateinit var seekBubbleOpacity: SeekBar
     private lateinit var seekDockOpacity: SeekBar
+    private lateinit var seekDockCurve: SeekBar
+    private lateinit var seekDockLength: SeekBar
+    private lateinit var seekDockVertical: SeekBar
     private lateinit var valueBubbleSize: TextView
     private lateinit var valueBubbleOpacity: TextView
     private lateinit var valueDockOpacity: TextView
+    private lateinit var valueDockCurve: TextView
+    private lateinit var valueDockLength: TextView
+    private lateinit var valueDockVertical: TextView
     private lateinit var switchSnap: Switch
     private lateinit var switchBoot: Switch
 
@@ -88,9 +94,15 @@ class MainActivity : Activity() {
         seekBubbleSize = findViewById(R.id.seekBubbleSize)
         seekBubbleOpacity = findViewById(R.id.seekBubbleOpacity)
         seekDockOpacity = findViewById(R.id.seekDockOpacity)
+        seekDockCurve = findViewById(R.id.seekDockCurve)
+        seekDockLength = findViewById(R.id.seekDockLength)
+        seekDockVertical = findViewById(R.id.seekDockVertical)
         valueBubbleSize = findViewById(R.id.valueBubbleSize)
         valueBubbleOpacity = findViewById(R.id.valueBubbleOpacity)
         valueDockOpacity = findViewById(R.id.valueDockOpacity)
+        valueDockCurve = findViewById(R.id.valueDockCurve)
+        valueDockLength = findViewById(R.id.valueDockLength)
+        valueDockVertical = findViewById(R.id.valueDockVertical)
         switchSnap = findViewById(R.id.switchSnap)
         switchBoot = findViewById(R.id.switchBoot)
     }
@@ -137,16 +149,36 @@ class MainActivity : Activity() {
         )
         seekBubbleOpacity.setOnSeekBarChangeListener(
             simpleSeekListener { progress ->
-                val value = 50 + progress
+                val value = Prefs.MIN_OPACITY + progress
                 valueBubbleOpacity.text = getString(R.string.pct_value, value)
                 prefs.bubbleOpacity = value
             }
         )
         seekDockOpacity.setOnSeekBarChangeListener(
             simpleSeekListener { progress ->
-                val value = 60 + progress
+                val value = Prefs.MIN_OPACITY + progress
                 valueDockOpacity.text = getString(R.string.pct_value, value)
                 prefs.dockOpacity = value
+            }
+        )
+        seekDockCurve.setOnSeekBarChangeListener(
+            simpleSeekListener { progress ->
+                valueDockCurve.text = curveLabel(progress)
+                prefs.dockCurve = progress
+            }
+        )
+        seekDockLength.setOnSeekBarChangeListener(
+            simpleSeekListener { progress ->
+                val value = Prefs.MIN_DOCK_LENGTH + progress
+                valueDockLength.text = getString(R.string.pct_value, value)
+                prefs.dockLength = value
+            }
+        )
+        seekDockVertical.setOnSeekBarChangeListener(
+            simpleSeekListener { progress ->
+                val value = Prefs.MIN_DOCK_VERTICAL + progress
+                valueDockVertical.text = getString(R.string.pct_value, value)
+                prefs.dockVertical = value
             }
         )
 
@@ -168,10 +200,20 @@ class MainActivity : Activity() {
                             getString(R.string.dp_value, Prefs.MIN_BUBBLE + progress)
                     R.id.seekBubbleOpacity ->
                         valueBubbleOpacity.text =
-                            getString(R.string.pct_value, 50 + progress)
+                            getString(R.string.pct_value, Prefs.MIN_OPACITY + progress)
                     R.id.seekDockOpacity ->
                         valueDockOpacity.text =
-                            getString(R.string.pct_value, 60 + progress)
+                            getString(R.string.pct_value, Prefs.MIN_OPACITY + progress)
+                    R.id.seekDockCurve ->
+                        valueDockCurve.text = curveLabel(progress)
+                    R.id.seekDockLength ->
+                        valueDockLength.text = getString(
+                            R.string.pct_value, Prefs.MIN_DOCK_LENGTH + progress
+                        )
+                    R.id.seekDockVertical ->
+                        valueDockVertical.text = getString(
+                            R.string.pct_value, Prefs.MIN_DOCK_VERTICAL + progress
+                        )
                 }
             }
 
@@ -224,11 +266,17 @@ class MainActivity : Activity() {
             updateSideUi()
 
             seekBubbleSize.progress = prefs.bubbleSizeDp - Prefs.MIN_BUBBLE
-            seekBubbleOpacity.progress = prefs.bubbleOpacity - 50
-            seekDockOpacity.progress = prefs.dockOpacity - 60
+            seekBubbleOpacity.progress = prefs.bubbleOpacity - Prefs.MIN_OPACITY
+            seekDockOpacity.progress = prefs.dockOpacity - Prefs.MIN_OPACITY
+            seekDockCurve.progress = prefs.dockCurve
+            seekDockLength.progress = prefs.dockLength - Prefs.MIN_DOCK_LENGTH
+            seekDockVertical.progress = prefs.dockVertical - Prefs.MIN_DOCK_VERTICAL
             valueBubbleSize.text = getString(R.string.dp_value, prefs.bubbleSizeDp)
             valueBubbleOpacity.text = getString(R.string.pct_value, prefs.bubbleOpacity)
             valueDockOpacity.text = getString(R.string.pct_value, prefs.dockOpacity)
+            valueDockCurve.text = curveLabel(prefs.dockCurve)
+            valueDockLength.text = getString(R.string.pct_value, prefs.dockLength)
+            valueDockVertical.text = getString(R.string.pct_value, prefs.dockVertical)
 
             switchSnap.isChecked = prefs.snapToEdge
             switchBoot.isChecked = prefs.startOnBoot
@@ -434,6 +482,9 @@ class MainActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQUEST_NOTIFICATIONS) updateUi()
     }
+
+    private fun curveLabel(value: Int): String =
+        if (value == 0) getString(R.string.dock_straight) else getString(R.string.pct_value, value)
 
     private fun toast(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
