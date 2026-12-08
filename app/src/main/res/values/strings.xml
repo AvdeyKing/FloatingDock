@@ -26,6 +26,22 @@
         <item quantity="other">%d apps</item>
     </plurals>
     <string name="more_apps">+%d</string>
+    <string name="folders">Folders</string>
+
+    <string name="tab_folders">Folders</string>
+    <string name="new_folder">New folder</string>
+    <string name="edit_folder">Edit folder</string>
+    <string name="folder_name_hint">Folder name</string>
+    <string name="folders_empty">No folders yet.\nGroup apps to keep the dock tidy.</string>
+    <string name="folder_needs_name">Give the folder a name</string>
+    <string name="folder_needs_apps">Pick at least one app</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <plurals name="folder_apps_count">
+        <item quantity="one">%d app</item>
+        <item quantity="other">%d apps</item>
+    </plurals>
 
     <string name="appearance">Appearance</string>
     <string name="dock_side">Dock side</string>
@@ -35,10 +51,9 @@
     <string name="bubble_size">Bubble size</string>
     <string name="bubble_opacity">Bubble opacity</string>
     <string name="dock_opacity">Dock opacity</string>
-    <string name="dock_curve">Arc curve</string>
+    <string name="dock_radius">Arc radius</string>
     <string name="dock_length">Dock length</string>
-    <string name="dock_vertical">Dock position</string>
-    <string name="dock_straight">Straight</string>
+    <string name="dock_position">Dock position</string>
     <string name="snap_to_edge">Snap bubble to edge</string>
     <string name="start_on_boot">Start on boot</string>
     <string name="dp_value">%d dp</string>
@@ -48,7 +63,7 @@
     <string name="hyperos_body">MIUI and HyperOS aggressively free memory. If the ball disappears:\n\n• Security → Permissions → Autostart: allow Floating Dock\n• Battery saver: No restrictions\n• Allow display over other apps\n• Lock the app in Recents, if needed</string>
     <string name="open_app_info">Open app info</string>
 
-    <string name="footer">v1.1 · offline · no ads · no tracking</string>
+    <string name="footer">v1.2 · offline · no ads · no tracking</string>
 
     <string name="picker_title">Dock apps</string>
     <string name="picker_subtitle">Pick apps, then order them your way</string>

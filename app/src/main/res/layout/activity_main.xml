@@ -254,9 +254,17 @@
                     android:id="@+id/appsCount"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="10dp"
+                    android:layout_marginEnd="8dp"
                     android:textColor="@color/text_tertiary"
                     android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/btnFolders"
+                    style="@style/TextChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:text="@string/folders" />
 
                 <TextView
                     android:id="@+id/btnEdit"
@@ -459,10 +467,10 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="@string/dock_curve" />
+                    android:text="@string/dock_radius" />
 
                 <TextView
-                    android:id="@+id/valueDockCurve"
+                    android:id="@+id/valueDockRadius"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:textColor="@color/accent"
@@ -470,11 +478,11 @@
             </LinearLayout>
 
             <SeekBar
-                android:id="@+id/seekDockCurve"
+                android:id="@+id/seekDockRadius"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:max="100"
+                android:max="60"
                 android:paddingStart="0dp"
                 android:paddingEnd="0dp"
                 android:progressBackgroundTint="#2A2D35"
@@ -507,7 +515,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:max="40"
+                android:max="70"
                 android:paddingStart="0dp"
                 android:paddingEnd="0dp"
                 android:progressBackgroundTint="#2A2D35"
@@ -525,10 +533,10 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="@string/dock_vertical" />
+                    android:text="@string/dock_position" />
 
                 <TextView
-                    android:id="@+id/valueDockVertical"
+                    android:id="@+id/valueDockPosition"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:textColor="@color/accent"
@@ -536,11 +544,11 @@
             </LinearLayout>
 
             <SeekBar
-                android:id="@+id/seekDockVertical"
+                android:id="@+id/seekDockPosition"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:max="65"
+                android:max="100"
                 android:paddingStart="0dp"
                 android:paddingEnd="0dp"
                 android:progressBackgroundTint="#2A2D35"

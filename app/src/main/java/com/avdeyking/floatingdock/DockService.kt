@@ -40,6 +40,8 @@ class DockService : Service(), BubbleView.Listener, ArcDockView.Listener {
 
     private var dock: View? = null
     private var scrim: View? = null
+    private var folderPopup: FolderPopupView? = null
+    private var folderScrim: View? = null
     private var dockOpen = false
     private var dockOnLeft = true
 
@@ -303,15 +305,16 @@ class DockService : Service(), BubbleView.Listener, ArcDockView.Listener {
     private fun openDock() {
         if (dockOpen || bubble == null) return
 
-        val keys = prefs.apps
-        if (keys.isEmpty()) {
-            toast(getString(R.string.toast_add_apps))
-            openMain()
-            return
+        val apps = AppRepository.resolve(this, prefs.apps)
+        val items = ArrayList<DockItem>(apps.size + prefs.folders.size)
+        apps.forEach { items.add(DockItem.App(it)) }
+        prefs.folders.forEach { folder ->
+            val entries = AppRepository.resolve(this, folder.apps)
+            if (entries.isNotEmpty()) {
+                items.add(DockItem.Folder(folder.id, folder.name, entries))
+            }
         }
-
-        val entries = AppRepository.resolve(this, keys)
-        if (entries.isEmpty()) {
+        if (items.isEmpty()) {
             toast(getString(R.string.toast_add_apps))
             openMain()
             return
@@ -329,37 +332,28 @@ class DockService : Service(), BubbleView.Listener, ArcDockView.Listener {
         }
         dockOnLeft = sideLeft
 
-        val margin = dp(4f)
         val strip = dp(64f)
         val viewPad = dp(6f)
-        val curvePct = prefs.dockCurve / 100f
-        val sagitta = dp(44f) * curvePct
-        val width = (sagitta + strip + viewPad * 2).toInt()
-
+        val edge = strip / 2f + viewPad
+        val usableW = (screenW - insetLeft - insetRight).coerceAtLeast(dp(200f))
         val usableH = (screenH - insetTop - insetBottom).coerceAtLeast(dp(200f))
-        val chord = (usableH * prefs.dockLength / 100f).toInt()
-        val height = (chord + strip + viewPad * 2)
-            .coerceAtMost((usableH - dp(8f)).coerceAtLeast(dp(180f)))
-
-        val x = if (sideLeft) {
-            insetLeft + margin
-        } else {
-            (screenW - insetRight - width - margin).coerceAtLeast(insetLeft)
-        }
-        val centerY = insetTop + usableH * prefs.dockVertical / 100f
-        val y = (centerY - height / 2f).toInt().coerceIn(
-            insetTop,
-            (screenH - insetBottom - height).coerceAtLeast(insetTop)
-        )
+        val radiusScale = prefs.dockRadius / 100f
+        val radiusX = ((usableW / 2f - edge) * radiusScale).coerceAtLeast(dp(48f).toFloat())
+        val radiusY = ((usableH / 2f - edge) * radiusScale).coerceAtLeast(dp(48f).toFloat())
+        val width = (radiusX + strip + viewPad * 2).toInt()
+        val height = (radiusY + strip + viewPad * 2).toInt()
+        val x = if (sideLeft) insetLeft else screenW - insetRight - width
+        val y = screenH - insetBottom - height
 
         val panelView = ArcDockView(this).apply {
             listener = this@DockService
-            this.entries = entries.toList()
+            this.items = items
             this.sideLeft = sideLeft
-            this.curve = curvePct
+            lengthPercent = prefs.dockLength
+            positionPercent = prefs.dockPosition
             dockOpacity = prefs.dockOpacity
             alpha = 0f
-            translationX = if (sideLeft) -dp(22f).toFloat() else dp(22f).toFloat()
+            translationX = if (sideLeft) -dp(18f).toFloat() else dp(18f).toFloat()
         }
 
         val params = WindowManager.LayoutParams(
@@ -407,7 +401,7 @@ class DockService : Service(), BubbleView.Listener, ArcDockView.Listener {
         scrim = scrimView
         dock = panelView
         dockOpen = true
-        bubble?.alpha = 0f
+        bubble?.animate()?.alpha(0f)?.setDuration(120)?.start()
 
         panelView.post {
             if (dock !== panelView) return@post
@@ -424,44 +418,175 @@ class DockService : Service(), BubbleView.Listener, ArcDockView.Listener {
         }
     }
 
-    override fun onAppClicked(entry: AppEntry) {
-        openApp(entry)
+    override fun onItemClicked(item: DockItem) {
+        when (item) {
+            is DockItem.App -> openApp(item.entry)
+            is DockItem.Folder -> openFolder(item)
+        }
     }
 
     override fun onDismiss() {
         closeDock()
     }
 
+    private fun openFolder(folder: DockItem.Folder) {
+        if (folderPopup != null) return
+
+        val maxHeight = (screenH * 0.62f).toInt().coerceAtLeast(dp(240f))
+        val popup = FolderPopupView(this).apply {
+            listener = object : FolderPopupView.Listener {
+                override fun onAppClicked(entry: AppEntry) {
+                    closeFolder(false)
+                    openApp(entry)
+                }
+
+                override fun onDismiss() {
+                    closeFolder()
+                }
+            }
+            folderName = folder.name
+            entries = folder.apps
+            dockOpacity = prefs.dockOpacity
+            alpha = 0f
+            scaleX = 0.92f
+            scaleY = 0.92f
+        }
+
+        val width = popup.desiredWidth()
+        val height = popup.desiredHeight(maxHeight)
+        val x = ((screenW - width) / 2).coerceAtLeast(0)
+        val y = ((screenH - height) / 2).coerceAtLeast(0)
+
+        val popupParams = WindowManager.LayoutParams(
+            width,
+            height,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            this.x = x
+            this.y = y
+        }
+
+        val scrimView = View(this).apply {
+            setBackgroundColor(0x33000000)
+            alpha = 0f
+            isClickable = true
+            setOnClickListener { closeFolder() }
+        }
+        val scrimParams = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+        }
+
+        try {
+            wm.addView(scrimView, scrimParams)
+            wm.addView(popup, popupParams)
+        } catch (_: Exception) {
+            removeWindow(scrimView)
+            removeWindow(popup)
+            return
+        }
+
+        folderScrim = scrimView
+        folderPopup = popup
+
+        popup.post {
+            if (folderPopup !== popup) return@post
+            popup.animate()
+                .alpha(1f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(160)
+                .setInterpolator(DecelerateInterpolator(1.6f))
+                .start()
+            scrimView.animate().alpha(1f).setDuration(140).start()
+        }
+    }
+
+    private fun closeFolder(animate: Boolean = true) {
+        val popup = folderPopup
+        val scrimView = folderScrim
+        folderPopup = null
+        folderScrim = null
+        if (popup == null) return
+
+        if (!animate) {
+            removeWindow(popup)
+            removeWindow(scrimView)
+            return
+        }
+
+        popup.animate()
+            .alpha(0f)
+            .scaleX(0.94f)
+            .scaleY(0.94f)
+            .setDuration(120)
+            .withEndAction {
+                removeWindow(popup)
+                removeWindow(scrimView)
+            }
+            .start()
+        scrimView?.animate()?.alpha(0f)?.setDuration(120)?.start()
+    }
+
     private fun closeDock(animate: Boolean = true) {
+        closeFolder(false)
+
         val panel = dock
         val scrimView = scrim
         dock = null
         scrim = null
         dockOpen = false
-        bubble?.alpha = 1f
         if (panel == null) return
 
         if (!animate) {
             removeWindow(panel)
             removeWindow(scrimView)
+            showBubbleNow()
             return
         }
 
-        val offset = if (dockOnLeft) -dp(32f).toFloat() else dp(32f).toFloat()
+        val offset = if (dockOnLeft) -dp(26f).toFloat() else dp(26f).toFloat()
         panel.animate()
             .alpha(0f)
             .translationX(offset)
-            .setDuration(160)
+            .setDuration(170)
             .setInterpolator(AccelerateInterpolator())
             .withEndAction {
                 removeWindow(panel)
                 removeWindow(scrimView)
+                revealBubble()
             }
             .start()
         scrimView?.animate()
             ?.alpha(0f)
-            ?.setDuration(160)
+            ?.setDuration(170)
             ?.start()
+    }
+
+    /** The bubble stays hidden until the dock has completely faded away. */
+    private fun revealBubble() {
+        bubble?.animate()
+            ?.alpha(1f)
+            ?.setDuration(150)
+            ?.setInterpolator(DecelerateInterpolator())
+            ?.start()
+    }
+
+    private fun showBubbleNow() {
+        bubble?.alpha = 1f
     }
 
     private fun openApp(entry: AppEntry) {
@@ -493,10 +618,10 @@ class DockService : Service(), BubbleView.Listener, ArcDockView.Listener {
 
     private fun handlePrefChange(key: String?) {
         when (key) {
-            Prefs.KEY_APPS -> if (dockOpen) closeDock(false)
+            Prefs.KEY_APPS, Prefs.KEY_FOLDERS -> if (dockOpen) closeDock(false)
             Prefs.KEY_BUBBLE_SIZE, Prefs.KEY_BUBBLE_OPACITY -> recreateBubble()
-            Prefs.KEY_SIDE, Prefs.KEY_DOCK_OPACITY,
-            Prefs.KEY_DOCK_CURVE, Prefs.KEY_DOCK_LENGTH, Prefs.KEY_DOCK_VERTICAL ->
+            Prefs.KEY_SIDE, Prefs.KEY_DOCK_OPACITY, Prefs.KEY_DOCK_RADIUS,
+            Prefs.KEY_DOCK_LENGTH, Prefs.KEY_DOCK_POSITION ->
                 if (dockOpen) closeDock(false)
         }
     }

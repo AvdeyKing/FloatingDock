@@ -39,15 +39,15 @@ class MainActivity : Activity() {
     private lateinit var seekBubbleSize: SeekBar
     private lateinit var seekBubbleOpacity: SeekBar
     private lateinit var seekDockOpacity: SeekBar
-    private lateinit var seekDockCurve: SeekBar
+    private lateinit var seekDockRadius: SeekBar
     private lateinit var seekDockLength: SeekBar
-    private lateinit var seekDockVertical: SeekBar
+    private lateinit var seekDockPosition: SeekBar
     private lateinit var valueBubbleSize: TextView
     private lateinit var valueBubbleOpacity: TextView
     private lateinit var valueDockOpacity: TextView
-    private lateinit var valueDockCurve: TextView
+    private lateinit var valueDockRadius: TextView
     private lateinit var valueDockLength: TextView
-    private lateinit var valueDockVertical: TextView
+    private lateinit var valueDockPosition: TextView
     private lateinit var switchSnap: Switch
     private lateinit var switchBoot: Switch
 
@@ -94,15 +94,15 @@ class MainActivity : Activity() {
         seekBubbleSize = findViewById(R.id.seekBubbleSize)
         seekBubbleOpacity = findViewById(R.id.seekBubbleOpacity)
         seekDockOpacity = findViewById(R.id.seekDockOpacity)
-        seekDockCurve = findViewById(R.id.seekDockCurve)
+        seekDockRadius = findViewById(R.id.seekDockRadius)
         seekDockLength = findViewById(R.id.seekDockLength)
-        seekDockVertical = findViewById(R.id.seekDockVertical)
+        seekDockPosition = findViewById(R.id.seekDockPosition)
         valueBubbleSize = findViewById(R.id.valueBubbleSize)
         valueBubbleOpacity = findViewById(R.id.valueBubbleOpacity)
         valueDockOpacity = findViewById(R.id.valueDockOpacity)
-        valueDockCurve = findViewById(R.id.valueDockCurve)
+        valueDockRadius = findViewById(R.id.valueDockRadius)
         valueDockLength = findViewById(R.id.valueDockLength)
-        valueDockVertical = findViewById(R.id.valueDockVertical)
+        valueDockPosition = findViewById(R.id.valueDockPosition)
         switchSnap = findViewById(R.id.switchSnap)
         switchBoot = findViewById(R.id.switchBoot)
     }
@@ -121,6 +121,9 @@ class MainActivity : Activity() {
         actionNotif.setOnClickListener { requestNotificationAccess() }
 
         findViewById<TextView>(R.id.btnEdit).setOnClickListener { openPicker() }
+        findViewById<TextView>(R.id.btnFolders).setOnClickListener {
+            openPicker(AppPickerActivity.MODE_FOLDERS)
+        }
         previewEmpty.setOnClickListener { openPicker() }
         previewRow.setOnClickListener { openPicker() }
 
@@ -161,10 +164,11 @@ class MainActivity : Activity() {
                 prefs.dockOpacity = value
             }
         )
-        seekDockCurve.setOnSeekBarChangeListener(
+        seekDockRadius.setOnSeekBarChangeListener(
             simpleSeekListener { progress ->
-                valueDockCurve.text = curveLabel(progress)
-                prefs.dockCurve = progress
+                val value = Prefs.MIN_DOCK_RADIUS + progress
+                valueDockRadius.text = getString(R.string.pct_value, value)
+                prefs.dockRadius = value
             }
         )
         seekDockLength.setOnSeekBarChangeListener(
@@ -174,11 +178,11 @@ class MainActivity : Activity() {
                 prefs.dockLength = value
             }
         )
-        seekDockVertical.setOnSeekBarChangeListener(
+        seekDockPosition.setOnSeekBarChangeListener(
             simpleSeekListener { progress ->
-                val value = Prefs.MIN_DOCK_VERTICAL + progress
-                valueDockVertical.text = getString(R.string.pct_value, value)
-                prefs.dockVertical = value
+                val value = Prefs.MIN_DOCK_POSITION + progress
+                valueDockPosition.text = getString(R.string.pct_value, value)
+                prefs.dockPosition = value
             }
         )
 
@@ -204,15 +208,16 @@ class MainActivity : Activity() {
                     R.id.seekDockOpacity ->
                         valueDockOpacity.text =
                             getString(R.string.pct_value, Prefs.MIN_OPACITY + progress)
-                    R.id.seekDockCurve ->
-                        valueDockCurve.text = curveLabel(progress)
+                    R.id.seekDockRadius ->
+                        valueDockRadius.text =
+                            getString(R.string.pct_value, Prefs.MIN_DOCK_RADIUS + progress)
                     R.id.seekDockLength ->
                         valueDockLength.text = getString(
                             R.string.pct_value, Prefs.MIN_DOCK_LENGTH + progress
                         )
-                    R.id.seekDockVertical ->
-                        valueDockVertical.text = getString(
-                            R.string.pct_value, Prefs.MIN_DOCK_VERTICAL + progress
+                    R.id.seekDockPosition ->
+                        valueDockPosition.text = getString(
+                            R.string.pct_value, Prefs.MIN_DOCK_POSITION + progress
                         )
                 }
             }
@@ -268,15 +273,15 @@ class MainActivity : Activity() {
             seekBubbleSize.progress = prefs.bubbleSizeDp - Prefs.MIN_BUBBLE
             seekBubbleOpacity.progress = prefs.bubbleOpacity - Prefs.MIN_OPACITY
             seekDockOpacity.progress = prefs.dockOpacity - Prefs.MIN_OPACITY
-            seekDockCurve.progress = prefs.dockCurve
+            seekDockRadius.progress = prefs.dockRadius - Prefs.MIN_DOCK_RADIUS
             seekDockLength.progress = prefs.dockLength - Prefs.MIN_DOCK_LENGTH
-            seekDockVertical.progress = prefs.dockVertical - Prefs.MIN_DOCK_VERTICAL
+            seekDockPosition.progress = prefs.dockPosition - Prefs.MIN_DOCK_POSITION
             valueBubbleSize.text = getString(R.string.dp_value, prefs.bubbleSizeDp)
             valueBubbleOpacity.text = getString(R.string.pct_value, prefs.bubbleOpacity)
             valueDockOpacity.text = getString(R.string.pct_value, prefs.dockOpacity)
-            valueDockCurve.text = curveLabel(prefs.dockCurve)
+            valueDockRadius.text = getString(R.string.pct_value, prefs.dockRadius)
             valueDockLength.text = getString(R.string.pct_value, prefs.dockLength)
-            valueDockVertical.text = getString(R.string.pct_value, prefs.dockVertical)
+            valueDockPosition.text = getString(R.string.pct_value, prefs.dockPosition)
 
             switchSnap.isChecked = prefs.snapToEdge
             switchBoot.isChecked = prefs.startOnBoot
@@ -386,8 +391,11 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun openPicker() {
-        startActivity(Intent(this, AppPickerActivity::class.java))
+    private fun openPicker(mode: Int = AppPickerActivity.MODE_ALL) {
+        startActivity(
+            Intent(this, AppPickerActivity::class.java)
+                .putExtra(AppPickerActivity.EXTRA_MODE, mode)
+        )
     }
 
     private fun openOverlaySettings() {
@@ -482,9 +490,6 @@ class MainActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQUEST_NOTIFICATIONS) updateUi()
     }
-
-    private fun curveLabel(value: Int): String =
-        if (value == 0) getString(R.string.dock_straight) else getString(R.string.pct_value, value)
 
     private fun toast(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()

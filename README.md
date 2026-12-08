@@ -3,9 +3,10 @@
 A tiny floating app launcher for Android: **MIUI QuickBall × Sidebar**.
 
 A small glass ball floats above every app. Drag it anywhere, tap it, and a
-narrow dock slides in from the screen edge with your favourite apps. The dock is
-curved into a thumb-friendly arc and scrolls like an endless carousel. No
-labels, no clutter — just icons.
+narrow dock slides in from the screen edge with your favourite apps. The dock
+sweeps around the bottom corner of the screen — from the middle of the bottom
+edge up to the middle of the side — the natural arc of a thumb, and scrolls like
+an endless carousel. No labels, no clutter — just icons.
 
 <p align="center">
   <img src="docs/dock.jpg" width="260" alt="The dock over the home screen" />
@@ -16,18 +17,23 @@ labels, no clutter — just icons.
 ## Features
 
 - **QuickBall-style bubble** — draggable, snaps to the nearest edge, remembers its position.
-- **Arc dock** — icons follow a gentle curve that hugs your thumb; you can make
-  it straight, change how tall it is and where it sits.
-- **Endless carousel** — flick up or down and the list wraps around forever,
+- **Corner arc dock** — icons ride a quarter-circle from the middle of the
+  bottom edge to the middle of the side. Change the arc radius, how much of the
+  sweep is visible, and where that segment sits.
+- **Endless carousel** — flick along the arc and the list wraps around forever,
   with a fling and a snap.
+- **Folders** — group apps into folders instead of one long list; tap a folder
+  for a compact popup grid.
 - **Works above everything** — home screen, games, browsers, any app.
 - **Left or right hand** — dock side can follow the ball or be pinned left/right.
-- **Configurable** — pick and reorder apps, bubble size, bubble/dock opacity,
-  arc curve, dock length and position, edge snapping, start on boot.
+- **Configurable** — pick, reorder and group apps, bubble size, bubble/dock
+  opacity, arc radius, dock length and position, edge snapping, start on boot.
+- **Smooth by design** — the ball fades away with the dock and only comes back
+  after it is gone, so nothing blinks when the dock closes.
 - **Tiny and quiet** — no ads, no analytics, **no internet permission**, no
   background polling, no wake locks.
 - **Native Kotlin, zero dependencies** — Android framework only (no AndroidX,
-  no Compose). The R8-minified release APK is under **100 KB**.
+  no Compose). The R8-minified release APK is about **120 KB**.
 
 ## Requirements
 
@@ -36,7 +42,7 @@ labels, no clutter — just icons.
 
 ## Install
 
-1. Download `FloatingDock-1.1.0.apk` from the [Releases](../../releases) page.
+1. Download `FloatingDock-1.2.0.apk` from the [Releases](../../releases) page.
 2. Open the APK and allow installing from unknown sources.
 3. Open **Floating Dock**, grant the requested permissions, add a few apps and
    flip the switch.
@@ -62,10 +68,13 @@ disappears, do this once:
 - **Tap** the ball: open/close the dock.
 - **Drag** the ball: move it; it snaps to the closest left/right edge (optional).
 - **Long-press** the ball: open this settings screen.
-- **Flick the dock up or down**: scroll the carousel; it snaps to an icon.
+- **Flick along the dock**: scroll the carousel; it snaps to an icon.
 - **Tap an icon**: launch the app.
-- **Tap outside the dock**: close it.
+- **Tap a folder**: open a popup grid with the folder's apps.
+- **Tap outside the dock**: close it (or close the folder popup).
 - Open **Dock apps → Edit** to select apps and reorder them with the arrows.
+- Open **Dock apps → Folders** to group apps into folders; tap a folder to
+  rename it, change its apps, reorder it or delete it.
 
 ## Build
 
@@ -94,10 +103,12 @@ The APK lands in `app/build/outputs/apk/release/app-release.apk`.
 ```
 app/src/main/java/com/avdeyking/floatingdock/
   DockService.kt       foreground service, overlay windows, dock lifecycle
-  ArcDockView.kt       curved icon carousel, scrolling, fling and snap
+  ArcDockView.kt       corner-arc icon carousel, scrolling, fling and snap
+  FolderPopupView.kt   custom-drawn folder grid popup
+  DockItem.kt          dock slot model: app or folder
   BubbleView.kt        the custom-drawn floating ball
   MainActivity.kt      permissions, appearance and behaviour settings
-  AppPickerActivity.kt app selection + ordering
+  AppPickerActivity.kt app selection, ordering and folder management
   AppRepository.kt     launcher app discovery
   IconLoader.kt        small-bitmap icon cache
   Prefs.kt             SharedPreferences

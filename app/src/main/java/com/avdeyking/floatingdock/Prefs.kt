@@ -3,6 +3,10 @@ package com.avdeyking.floatingdock
 import android.content.Context
 import android.content.SharedPreferences
 import org.json.JSONArray
+import org.json.JSONObject
+
+/** A named group of apps shown as one folder in the dock. */
+data class FolderDef(val id: String, val name: String, val apps: List<String>)
 
 /**
  * Tiny SharedPreferences wrapper. Everything the app remembers lives here.
@@ -36,23 +40,25 @@ class Prefs(context: Context) {
         get() = sp.getInt(KEY_DOCK_OPACITY, 90).coerceIn(MIN_OPACITY, 100)
         set(value) = sp.edit().putInt(KEY_DOCK_OPACITY, value.coerceIn(MIN_OPACITY, 100)).apply()
 
-    /** Arc bulge of the dock, 0 (straight) .. 100 (strong curve). */
-    var dockCurve: Int
-        get() = sp.getInt(KEY_DOCK_CURVE, 60).coerceIn(0, 100)
-        set(value) = sp.edit().putInt(KEY_DOCK_CURVE, value.coerceIn(0, 100)).apply()
+    /** How far the corner sweep reaches, 40..100 (%). */
+    var dockRadius: Int
+        get() = sp.getInt(KEY_DOCK_RADIUS, 100).coerceIn(MIN_DOCK_RADIUS, MAX_DOCK_RADIUS)
+        set(value) = sp.edit()
+            .putInt(KEY_DOCK_RADIUS, value.coerceIn(MIN_DOCK_RADIUS, MAX_DOCK_RADIUS))
+            .apply()
 
-    /** Dock arc length as a percentage of the usable screen height, 30..70. */
+    /** Visible part of the corner arc, 30..100 (%). */
     var dockLength: Int
-        get() = sp.getInt(KEY_DOCK_LENGTH, 54).coerceIn(MIN_DOCK_LENGTH, MAX_DOCK_LENGTH)
+        get() = sp.getInt(KEY_DOCK_LENGTH, 100).coerceIn(MIN_DOCK_LENGTH, MAX_DOCK_LENGTH)
         set(value) = sp.edit()
             .putInt(KEY_DOCK_LENGTH, value.coerceIn(MIN_DOCK_LENGTH, MAX_DOCK_LENGTH))
             .apply()
 
-    /** Vertical centre of the dock as a percentage of the usable height, 20..85. */
-    var dockVertical: Int
-        get() = sp.getInt(KEY_DOCK_VERTICAL, 64).coerceIn(MIN_DOCK_VERTICAL, MAX_DOCK_VERTICAL)
+    /** Position of the visible arc segment along the corner sweep, 0..100. */
+    var dockPosition: Int
+        get() = sp.getInt(KEY_DOCK_POSITION, 50).coerceIn(MIN_DOCK_POSITION, MAX_DOCK_POSITION)
         set(value) = sp.edit()
-            .putInt(KEY_DOCK_VERTICAL, value.coerceIn(MIN_DOCK_VERTICAL, MAX_DOCK_VERTICAL))
+            .putInt(KEY_DOCK_POSITION, value.coerceIn(MIN_DOCK_POSITION, MAX_DOCK_POSITION))
             .apply()
 
     var snapToEdge: Boolean
@@ -93,6 +99,43 @@ class Prefs(context: Context) {
         sp.edit().putString(KEY_APPS, JSONArray(packages).toString()).apply()
     }
 
+    val folders: List<FolderDef>
+        get() {
+            val raw = sp.getString(KEY_FOLDERS, null) ?: return emptyList()
+            return try {
+                val arr = JSONArray(raw)
+                val out = ArrayList<FolderDef>(arr.length())
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val id = obj.optString("id", "")
+                    val name = obj.optString("name", "").trim()
+                    val appsArr = obj.optJSONArray("apps") ?: JSONArray()
+                    val apps = ArrayList<String>(appsArr.length())
+                    for (j in 0 until appsArr.length()) {
+                        val pkg = appsArr.optString(j, "")
+                        if (pkg.isNotEmpty() && pkg !in apps) apps.add(pkg)
+                    }
+                    if (id.isEmpty() || apps.isEmpty()) continue
+                    out.add(FolderDef(id, name.ifEmpty { "Folder" }, apps))
+                }
+                out
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+
+    fun setFolders(folders: List<FolderDef>) {
+        val arr = JSONArray()
+        folders.forEach { folder ->
+            val obj = JSONObject()
+            obj.put("id", folder.id)
+            obj.put("name", folder.name)
+            obj.put("apps", JSONArray(folder.apps))
+            arr.put(obj)
+        }
+        sp.edit().putString(KEY_FOLDERS, arr.toString()).apply()
+    }
+
     fun isSelected(packageName: String): Boolean = packageName in apps
 
     fun addApp(packageName: String) {
@@ -117,14 +160,15 @@ class Prefs(context: Context) {
         private const val NAME = "floating_dock"
 
         const val KEY_APPS = "apps"
+        const val KEY_FOLDERS = "folders"
         const val KEY_ENABLED = "enabled"
         const val KEY_SIDE = "dock_side"
         const val KEY_BUBBLE_SIZE = "bubble_size"
         const val KEY_BUBBLE_OPACITY = "bubble_opacity"
         const val KEY_DOCK_OPACITY = "dock_opacity"
-        const val KEY_DOCK_CURVE = "dock_curve"
+        const val KEY_DOCK_RADIUS = "dock_radius"
         const val KEY_DOCK_LENGTH = "dock_length"
-        const val KEY_DOCK_VERTICAL = "dock_vertical"
+        const val KEY_DOCK_POSITION = "dock_position"
         const val KEY_SNAP = "snap_to_edge"
         const val KEY_BOOT = "start_on_boot"
         const val KEY_BUBBLE_X = "bubble_x"
@@ -138,9 +182,11 @@ class Prefs(context: Context) {
         const val MAX_BUBBLE = 72
         const val MIN_OPACITY = 10
 
+        const val MIN_DOCK_RADIUS = 40
+        const val MAX_DOCK_RADIUS = 100
         const val MIN_DOCK_LENGTH = 30
-        const val MAX_DOCK_LENGTH = 70
-        const val MIN_DOCK_VERTICAL = 20
-        const val MAX_DOCK_VERTICAL = 85
+        const val MAX_DOCK_LENGTH = 100
+        const val MIN_DOCK_POSITION = 0
+        const val MAX_DOCK_POSITION = 100
     }
 }
