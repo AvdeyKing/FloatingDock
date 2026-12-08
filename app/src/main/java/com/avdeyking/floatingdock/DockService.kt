@@ -578,14 +578,18 @@ class DockService : Service(), BubbleView.Listener, ArcDockView.Listener {
 
     /** The bubble stays hidden until the dock has completely faded away. */
     private fun revealBubble() {
-        bubble?.animate()
-            ?.alpha(1f)
-            ?.setDuration(150)
-            ?.setInterpolator(DecelerateInterpolator())
-            ?.start()
+        val view = bubble ?: return
+        view.animate().cancel()
+        view.alpha = 0f
+        view.animate()
+            .alpha(1f)
+            .setDuration(150)
+            .setInterpolator(DecelerateInterpolator())
+            .start()
     }
 
     private fun showBubbleNow() {
+        bubble?.animate()?.cancel()
         bubble?.alpha = 1f
     }
 
