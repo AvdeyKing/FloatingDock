@@ -15,7 +15,10 @@ import android.content.pm.ServiceInfo
 import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
+import android.os.PowerManager
 import android.provider.Settings
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
@@ -44,10 +47,14 @@ class DockService : Service(), BubbleView.Listener, ArcDockView.Listener {
     private var folderScrim: View? = null
     private var dockOpen = false
     private var dockOnLeft = true
+    private var imeVisible = false
 
     private var dragStartX = 0
     private var dragStartY = 0
     private var snapAnimator: ValueAnimator? = null
+
+    private val imeHandler = Handler(Looper.getMainLooper())
+    private var imeWatch: Runnable? = null
 
     private var screenW = 0
     private var screenH = 0
@@ -98,6 +105,8 @@ class DockService : Service(), BubbleView.Listener, ArcDockView.Listener {
         running = false
         snapAnimator?.cancel()
         snapAnimator = null
+        imeWatch?.let { imeHandler.removeCallbacks(it) }
+        imeWatch = null
         closeDock(false)
         removeBubble()
         prefs.unregisterListener(prefListener)
@@ -177,6 +186,10 @@ class DockService : Service(), BubbleView.Listener, ArcDockView.Listener {
             listener = this@DockService
         }
 
+        if (imeVisible) {
+            params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        }
+
         try {
             wm.addView(view, params)
             bubble = view
@@ -184,7 +197,12 @@ class DockService : Service(), BubbleView.Listener, ArcDockView.Listener {
         } catch (_: Exception) {
             prefs.enabled = false
             stopSelf()
+            return
         }
+
+        if (imeVisible) view.alpha = 0f
+
+        startImeWatch()
     }
 
     private fun recreateBubble() {
@@ -305,8 +323,14 @@ class DockService : Service(), BubbleView.Listener, ArcDockView.Listener {
     private fun openDock() {
         if (dockOpen || bubble == null) return
 
-        val apps = AppRepository.resolve(this, prefs.apps)
-        val items = ArrayList<DockItem>(apps.size + prefs.folders.size)
+        val apps = AppRepository.resolve(this, prefs.apps).let { resolved ->
+            if (prefs.sortByUsage) {
+                resolved.sortedWith(compareByDescending { prefs.usageScore(it.pkg) })
+            } else {
+                resolved
+            }
+        }
+        val items = ArrayList<DockItem>(apps.size + prefs.folders.size + 1)
         apps.forEach { items.add(DockItem.App(it)) }
         prefs.folders.forEach { folder ->
             val entries = AppRepository.resolve(this, folder.apps)
@@ -314,6 +338,7 @@ class DockService : Service(), BubbleView.Listener, ArcDockView.Listener {
                 items.add(DockItem.Folder(folder.id, folder.name, entries))
             }
         }
+        if (prefs.homeButton) items.add(DockItem.Home)
         if (items.isEmpty()) {
             toast(getString(R.string.toast_add_apps))
             openMain()
@@ -422,6 +447,7 @@ class DockService : Service(), BubbleView.Listener, ArcDockView.Listener {
         when (item) {
             is DockItem.App -> openApp(item.entry)
             is DockItem.Folder -> openFolder(item)
+            is DockItem.Home -> goHome()
         }
     }
 
@@ -580,6 +606,10 @@ class DockService : Service(), BubbleView.Listener, ArcDockView.Listener {
     private fun revealBubble() {
         val view = bubble ?: return
         view.animate().cancel()
+        if (imeVisible) {
+            view.alpha = 0f
+            return
+        }
         view.alpha = 0f
         view.animate()
             .alpha(1f)
@@ -589,8 +619,67 @@ class DockService : Service(), BubbleView.Listener, ArcDockView.Listener {
     }
 
     private fun showBubbleNow() {
-        bubble?.animate()?.cancel()
-        bubble?.alpha = 1f
+        val view = bubble ?: return
+        view.animate().cancel()
+        view.alpha = if (imeVisible) 0f else 1f
+    }
+
+    /**
+     * Hides the ball while a keyboard is on screen and makes its window
+     * untouchable, so a tap where it used to be goes to the keyboard instead.
+     */
+    private fun applyImeVisibility(visible: Boolean) {
+        if (visible == imeVisible) return
+        imeVisible = visible
+
+        val view = bubble ?: return
+        val params = bubbleParams ?: return
+        params.flags = if (visible) {
+            params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        } else {
+            params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+        }
+
+        view.animate().cancel()
+        if (visible) {
+            view.alpha = 0f
+        } else if (!dockOpen) {
+            view.alpha = 1f
+        }
+
+        try {
+            wm.updateViewLayout(view, params)
+        } catch (_: Exception) {
+            // The window may have been removed by the system.
+        }
+    }
+
+    /**
+     * Overlay windows do not receive IME inset changes on every Android build,
+     * so keep a very cheap, low-frequency check of the display insets. It runs
+     * slower while the screen is off.
+     */
+    private fun startImeWatch() {
+        if (Build.VERSION.SDK_INT < 30 || imeWatch != null) return
+        val task = object : Runnable {
+            override fun run() {
+                if (bubble == null) {
+                    imeWatch = null
+                    return
+                }
+                val visible = try {
+                    wm.currentWindowMetrics.windowInsets.isVisible(WindowInsets.Type.ime())
+                } catch (_: Exception) {
+                    false
+                }
+                applyImeVisibility(visible)
+                val power = getSystemService(POWER_SERVICE) as PowerManager
+                val delay = if (power.isInteractive) IME_POLL_MS else IME_POLL_IDLE_MS
+                imeHandler.postDelayed(this, delay)
+            }
+        }
+        imeWatch = task
+        imeHandler.postDelayed(task, IME_POLL_MS)
     }
 
     private fun openApp(entry: AppEntry) {
@@ -603,6 +692,19 @@ class DockService : Service(), BubbleView.Listener, ArcDockView.Listener {
         intent.addFlags(
             Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
         )
+        try {
+            prefs.recordLaunch(entry.pkg)
+            startActivity(intent)
+        } catch (_: Exception) {
+            toast(getString(R.string.toast_cant_open))
+        }
+    }
+
+    private fun goHome() {
+        closeDock(false)
+        val intent = Intent(Intent.ACTION_MAIN)
+            .addCategory(Intent.CATEGORY_HOME)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         try {
             startActivity(intent)
         } catch (_: Exception) {
@@ -622,7 +724,8 @@ class DockService : Service(), BubbleView.Listener, ArcDockView.Listener {
 
     private fun handlePrefChange(key: String?) {
         when (key) {
-            Prefs.KEY_APPS, Prefs.KEY_FOLDERS -> if (dockOpen) closeDock(false)
+            Prefs.KEY_APPS, Prefs.KEY_FOLDERS, Prefs.KEY_HOME_BUTTON,
+            Prefs.KEY_SORT_USAGE -> if (dockOpen) closeDock(false)
             Prefs.KEY_BUBBLE_SIZE, Prefs.KEY_BUBBLE_OPACITY -> recreateBubble()
             Prefs.KEY_SIDE, Prefs.KEY_DOCK_OPACITY, Prefs.KEY_DOCK_RADIUS,
             Prefs.KEY_DOCK_LENGTH, Prefs.KEY_DOCK_POSITION ->
@@ -705,6 +808,12 @@ class DockService : Service(), BubbleView.Listener, ArcDockView.Listener {
         const val ACTION_STOP = "com.avdeyking.floatingdock.action.STOP"
         private const val CHANNEL_ID = "floating_dock"
         private const val NOTIFICATION_ID = 42
+
+        /** While the screen is on, how often the display insets are checked. */
+        private const val IME_POLL_MS = 300L
+
+        /** While the screen is off no keyboard can appear; check rarely. */
+        private const val IME_POLL_IDLE_MS = 2000L
 
         /** Only meaningful inside the current process; used by MainActivity. */
         @Volatile

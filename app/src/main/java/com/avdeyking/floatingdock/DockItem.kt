@@ -19,4 +19,9 @@ sealed class DockItem {
     ) : DockItem() {
         override val id: String get() = "folder:" + folderId
     }
+
+    /** A shortcut back to the launcher, optionally appended to the dock. */
+    object Home : DockItem() {
+        override val id: String = "home"
+    }
 }

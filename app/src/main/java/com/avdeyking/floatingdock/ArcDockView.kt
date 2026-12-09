@@ -148,6 +148,10 @@ class ArcDockView(context: Context) : View(context) {
     private val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val placeholderPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val folderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+    private val homePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = context.getColor(R.color.accent)
+    }
+    private val homeGlyph = context.getDrawable(R.drawable.ic_home)
     private val clipPath = Path()
     private val src = Rect()
     private val dst = RectF()
@@ -281,6 +285,8 @@ class ArcDockView(context: Context) : View(context) {
                     drawApp(canvas, item.entry, x, y, rotation, drawScale, alpha)
                 is DockItem.Folder ->
                     drawFolder(canvas, item, x, y, rotation, drawScale, alpha)
+                is DockItem.Home ->
+                    drawHome(canvas, x, y, rotation, drawScale, alpha)
             }
         }
     }
@@ -359,6 +365,34 @@ class ArcDockView(context: Context) : View(context) {
                 drawMini(canvas, members[2].pkg, -step, step, mini, alpha)
                 drawMini(canvas, members[3].pkg, step, step, mini, alpha)
             }
+        }
+        canvas.restore()
+    }
+
+    private fun drawHome(
+        canvas: Canvas,
+        x: Float,
+        y: Float,
+        rotation: Float,
+        scale: Float,
+        alpha: Float
+    ) {
+        val half = icon / 2f * scale
+        val corner = half * 0.42f
+
+        canvas.save()
+        canvas.translate(x, y)
+        canvas.rotate(rotation)
+
+        homePaint.alpha = (alpha * 255f * 0.34f).toInt().coerceIn(0, 255)
+        canvas.drawRoundRect(-half, -half, half, half, corner, corner, homePaint)
+
+        val glyph = homeGlyph
+        if (glyph != null) {
+            val size = (half * 0.70f).toInt()
+            glyph.setBounds(-size, -size, size, size)
+            glyph.alpha = (alpha * 255f).toInt().coerceIn(0, 255)
+            glyph.draw(canvas)
         }
         canvas.restore()
     }
@@ -617,6 +651,7 @@ class ArcDockView(context: Context) : View(context) {
             when (item) {
                 is DockItem.App -> requestIcon(item.entry.pkg)
                 is DockItem.Folder -> item.apps.take(4).forEach { requestIcon(it.pkg) }
+                is DockItem.Home -> Unit
             }
         }
     }

@@ -69,6 +69,16 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_BOOT, true)
         set(value) = sp.edit().putBoolean(KEY_BOOT, value).apply()
 
+    /** Show a "home" tile at the end of the dock. */
+    var homeButton: Boolean
+        get() = sp.getBoolean(KEY_HOME_BUTTON, false)
+        set(value) = sp.edit().putBoolean(KEY_HOME_BUTTON, value).apply()
+
+    /** Put the most launched apps first. */
+    var sortByUsage: Boolean
+        get() = sp.getBoolean(KEY_SORT_USAGE, false)
+        set(value) = sp.edit().putBoolean(KEY_SORT_USAGE, value).apply()
+
     /** Bubble centre x as a fraction of screen width. */
     var bubbleX: Float
         get() = sp.getFloat(KEY_BUBBLE_X, 1f)
@@ -148,6 +158,34 @@ class Prefs(context: Context) {
         if (packageName in current) setApps(current - packageName)
     }
 
+    /** How many times [packageName] was launched from the dock. */
+    fun usageScore(packageName: String): Int = usage().optInt(packageName, 0)
+
+    /** Bumps the launch counter for [packageName]. */
+    fun recordLaunch(packageName: String) {
+        val counts = usage()
+        counts.put(packageName, counts.optInt(packageName, 0) + 1)
+        // Forget apps that have been removed, so the stored map stays tiny.
+        val selected = apps.toHashSet()
+        val keys = counts.keys()
+        val stale = ArrayList<String>()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            if (key !in selected) stale.add(key)
+        }
+        stale.forEach { counts.remove(it) }
+        sp.edit().putString(KEY_USAGE, counts.toString()).apply()
+    }
+
+    private fun usage(): JSONObject {
+        val raw = sp.getString(KEY_USAGE, null) ?: return JSONObject()
+        return try {
+            JSONObject(raw)
+        } catch (_: Exception) {
+            JSONObject()
+        }
+    }
+
     fun registerListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
         sp.registerOnSharedPreferenceChangeListener(listener)
     }
@@ -171,6 +209,9 @@ class Prefs(context: Context) {
         const val KEY_DOCK_POSITION = "dock_position"
         const val KEY_SNAP = "snap_to_edge"
         const val KEY_BOOT = "start_on_boot"
+        const val KEY_HOME_BUTTON = "home_button"
+        const val KEY_SORT_USAGE = "sort_by_usage"
+        const val KEY_USAGE = "usage"
         const val KEY_BUBBLE_X = "bubble_x"
         const val KEY_BUBBLE_Y = "bubble_y"
 

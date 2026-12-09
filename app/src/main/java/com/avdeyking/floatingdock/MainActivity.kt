@@ -50,6 +50,8 @@ class MainActivity : Activity() {
     private lateinit var valueDockPosition: TextView
     private lateinit var switchSnap: Switch
     private lateinit var switchBoot: Switch
+    private lateinit var switchHome: Switch
+    private lateinit var switchUsage: Switch
 
     private var updating = false
     private var pendingEnable = false
@@ -105,6 +107,8 @@ class MainActivity : Activity() {
         valueDockPosition = findViewById(R.id.valueDockPosition)
         switchSnap = findViewById(R.id.switchSnap)
         switchBoot = findViewById(R.id.switchBoot)
+        switchHome = findViewById(R.id.switchHome)
+        switchUsage = findViewById(R.id.switchUsage)
     }
 
     private fun setupListeners() {
@@ -191,6 +195,12 @@ class MainActivity : Activity() {
         }
         switchBoot.setOnCheckedChangeListener { _, checked ->
             if (!updating) prefs.startOnBoot = checked
+        }
+        switchHome.setOnCheckedChangeListener { _, checked ->
+            if (!updating) prefs.homeButton = checked
+        }
+        switchUsage.setOnCheckedChangeListener { _, checked ->
+            if (!updating) prefs.sortByUsage = checked
         }
     }
 
@@ -285,6 +295,8 @@ class MainActivity : Activity() {
 
             switchSnap.isChecked = prefs.snapToEdge
             switchBoot.isChecked = prefs.startOnBoot
+            switchHome.isChecked = prefs.homeButton
+            switchUsage.isChecked = prefs.sortByUsage
 
             updateAppsUi()
         } finally {

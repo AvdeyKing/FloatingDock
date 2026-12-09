@@ -24,25 +24,32 @@ an endless carousel. No labels, no clutter — just icons.
   with a fling and a snap.
 - **Folders** — group apps into folders instead of one long list; tap a folder
   for a compact popup grid.
+- **Home button** — optionally add a home tile at the end of the dock to jump
+  straight back to your launcher.
+- **Sort by usage** — optionally put the apps you open most at the front; the
+  order follows your launches and keeps your chosen order for ties.
+- **Keyboard aware** — the ball fades out while a keyboard is on screen and
+  becomes untouchable, so it never sits on top of your typing.
 - **Works above everything** — home screen, games, browsers, any app.
 - **Left or right hand** — dock side can follow the ball or be pinned left/right.
 - **Configurable** — pick, reorder and group apps, bubble size, bubble/dock
-  opacity, arc radius, dock length and position, edge snapping, start on boot.
+  opacity, arc radius, dock length and position, home button, usage sorting,
+  edge snapping, start on boot.
 - **Smooth by design** — the ball fades away with the dock and only comes back
   after it is gone, so nothing blinks when the dock closes.
 - **Tiny and quiet** — no ads, no analytics, **no internet permission**, no
-  background polling, no wake locks.
+  wake locks.
 - **Native Kotlin, zero dependencies** — Android framework only (no AndroidX,
-  no Compose). The R8-minified release APK is about **120 KB**.
+  no Compose). The R8-minified release APK is about **125 KB**.
 
 ## Requirements
 
-- Android 10 or newer (API 29+)
+- Android 10 or newer (API 29+); the keyboard-aware ball needs Android 11+
 - Tested on Android 14/15; made for devices like the Redmi Note 13 Pro+
 
 ## Install
 
-1. Download `FloatingDock-1.2.0.apk` from the [Releases](../../releases) page.
+1. Download `FloatingDock-1.3.0.apk` from the [Releases](../../releases) page.
 2. Open the APK and allow installing from unknown sources.
 3. Open **Floating Dock**, grant the requested permissions, add a few apps and
    flip the switch.
@@ -71,10 +78,13 @@ disappears, do this once:
 - **Flick along the dock**: scroll the carousel; it snaps to an icon.
 - **Tap an icon**: launch the app.
 - **Tap a folder**: open a popup grid with the folder's apps.
+- **Tap the home tile**: return to the home screen (enable it in Appearance).
 - **Tap outside the dock**: close it (or close the folder popup).
 - Open **Dock apps → Edit** to select apps and reorder them with the arrows.
 - Open **Dock apps → Folders** to group apps into folders; tap a folder to
   rename it, change its apps, reorder it or delete it.
+- Turn on **Sort apps by usage** to have the dock reorder itself around how
+  often you launch each app.
 
 ## Build
 
@@ -95,8 +105,11 @@ The APK lands in `app/build/outputs/apk/release/app-release.apk`.
 - App icons are rendered to small bitmaps and cached in a 3 MB LRU cache.
 - The app list comes from the launcher intent query (`<queries>`), not
   `QUERY_ALL_PACKAGES`.
+- The only recurring work is a cheap display-inset check (every 300 ms while
+  the screen is on, every 2 s when it is off) used to spot a keyboard and hide
+  the ball. No app scanning, no wake locks.
 - No libraries, no AndroidX, no Compose. R8 + resource shrinking do the rest.
-- No timers, no polling, no wake locks, no network code.
+- No network code, no ads, no analytics.
 
 ## Project layout
 
@@ -105,7 +118,7 @@ app/src/main/java/com/avdeyking/floatingdock/
   DockService.kt       foreground service, overlay windows, dock lifecycle
   ArcDockView.kt       corner-arc icon carousel, scrolling, fling and snap
   FolderPopupView.kt   custom-drawn folder grid popup
-  DockItem.kt          dock slot model: app or folder
+  DockItem.kt          dock slot model: app, folder or home
   BubbleView.kt        the custom-drawn floating ball
   MainActivity.kt      permissions, appearance and behaviour settings
   AppPickerActivity.kt app selection, ordering and folder management
