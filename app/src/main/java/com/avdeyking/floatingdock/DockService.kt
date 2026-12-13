@@ -53,7 +53,7 @@ class DockService : Service(), BubbleView.Listener, ArcDockView.Listener {
     private var dragStartY = 0
     private var snapAnimator: ValueAnimator? = null
 
-    private val imeHandler = Handler(Looper.getMainLooper())
+    private val uiHandler = Handler(Looper.getMainLooper())
     private var imeWatch: Runnable? = null
 
     private var screenW = 0
@@ -105,7 +105,7 @@ class DockService : Service(), BubbleView.Listener, ArcDockView.Listener {
         running = false
         snapAnimator?.cancel()
         snapAnimator = null
-        imeWatch?.let { imeHandler.removeCallbacks(it) }
+        imeWatch?.let { uiHandler.removeCallbacks(it) }
         imeWatch = null
         closeDock(false)
         removeBubble()
@@ -577,6 +577,11 @@ class DockService : Service(), BubbleView.Listener, ArcDockView.Listener {
         dockOpen = false
         if (panel == null) return
 
+        // Stop whatever the opening animation is still doing, so the fade-out
+        // below starts from the current state instead of fighting it.
+        panel.animate().cancel()
+        scrimView?.animate()?.cancel()
+
         if (!animate) {
             removeWindow(panel)
             removeWindow(scrimView)
@@ -585,24 +590,56 @@ class DockService : Service(), BubbleView.Listener, ArcDockView.Listener {
         }
 
         val offset = if (dockOnLeft) -dp(26f).toFloat() else dp(26f).toFloat()
-        panel.animate()
-            .alpha(0f)
-            .translationX(offset)
-            .setDuration(170)
-            .setInterpolator(AccelerateInterpolator())
-            .withEndAction {
-                removeWindow(panel)
-                removeWindow(scrimView)
-                revealBubble()
+        // Continue from wherever the opening animation left the panel: a tap
+        // outside while the dock is still sliding in must not snap it to full
+        // opacity before fading it out.
+        val startAlpha = panel.alpha
+        val startScrimAlpha = scrimView?.alpha ?: 0f
+        val startTranslation = panel.translationX
+        var revealed = false
+        ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = DOCK_FADE_MS
+            interpolator = AccelerateInterpolator()
+            addUpdateListener { animator ->
+                val progress = animator.animatedValue as Float
+                val alpha = startAlpha * (1f - progress)
+                panel.alpha = alpha
+                panel.translationX =
+                    startTranslation + (offset - startTranslation) * progress
+                scrimView?.alpha = startScrimAlpha * (1f - progress)
+                // Bring the ball back only near the end of the fade. Starting
+                // any earlier made the ball show through the dock card as a
+                // ghost; starting any later left the screen empty for a moment
+                // and read as a blink.
+                if (!revealed && progress >= 0.7f) {
+                    revealed = true
+                    revealBubble()
+                }
             }
-            .start()
-        scrimView?.animate()
-            ?.alpha(0f)
-            ?.setDuration(170)
-            ?.start()
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    panel.alpha = 0f
+                    panel.translationX = offset
+                    scrimView?.alpha = 0f
+                    if (!revealed) {
+                        revealed = true
+                        revealBubble()
+                    }
+                    // Let the fully transparent frame reach the compositor
+                    // before the windows go away; removing them from inside
+                    // the animation flashed the dock for a frame on some
+                    // devices.
+                    uiHandler.postDelayed({
+                        removeWindow(panel)
+                        removeWindow(scrimView)
+                    }, FRAME_MS)
+                }
+            })
+            start()
+        }
     }
 
-    /** The bubble stays hidden until the dock has completely faded away. */
+    /** The bubble stays hidden until the dock has almost faded away. */
     private fun revealBubble() {
         val view = bubble ?: return
         view.animate().cancel()
@@ -610,7 +647,6 @@ class DockService : Service(), BubbleView.Listener, ArcDockView.Listener {
             view.alpha = 0f
             return
         }
-        view.alpha = 0f
         view.animate()
             .alpha(1f)
             .setDuration(150)
@@ -675,11 +711,11 @@ class DockService : Service(), BubbleView.Listener, ArcDockView.Listener {
                 applyImeVisibility(visible)
                 val power = getSystemService(POWER_SERVICE) as PowerManager
                 val delay = if (power.isInteractive) IME_POLL_MS else IME_POLL_IDLE_MS
-                imeHandler.postDelayed(this, delay)
+                uiHandler.postDelayed(this, delay)
             }
         }
         imeWatch = task
-        imeHandler.postDelayed(task, IME_POLL_MS)
+        uiHandler.postDelayed(task, IME_POLL_MS)
     }
 
     private fun openApp(entry: AppEntry) {
@@ -814,6 +850,12 @@ class DockService : Service(), BubbleView.Listener, ArcDockView.Listener {
 
         /** While the screen is off no keyboard can appear; check rarely. */
         private const val IME_POLL_IDLE_MS = 2000L
+
+        /** How long the dock takes to fade away when it is dismissed. */
+        private const val DOCK_FADE_MS = 170L
+
+        /** One display frame plus a little slack; ~60 Hz. */
+        private const val FRAME_MS = 20L
 
         /** Only meaningful inside the current process; used by MainActivity. */
         @Volatile

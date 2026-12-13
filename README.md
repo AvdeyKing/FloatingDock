@@ -35,8 +35,8 @@ an endless carousel. No labels, no clutter — just icons.
 - **Configurable** — pick, reorder and group apps, bubble size, bubble/dock
   opacity, arc radius, dock length and position, home button, usage sorting,
   edge snapping, start on boot.
-- **Smooth by design** — the ball fades away with the dock and only comes back
-  after it is gone, so nothing blinks when the dock closes.
+- **Smooth by design** - the ball fades away with the dock and fades back in
+  as it closes, so nothing blinks when the dock goes away.
 - **Tiny and quiet** — no ads, no analytics, **no internet permission**, no
   wake locks.
 - **Native Kotlin, zero dependencies** — Android framework only (no AndroidX,
